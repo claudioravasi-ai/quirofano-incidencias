@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#16191f">
+<title>Quirófano — Gestión de Incidencias HRU</title>
+<style>
+  :root {
+    --bg: #a9ecd3;
+    --sidebar: #16191f;
+    --sidebar-card: #22262e;
+    --sidebar-border: #2c313a;
+    --blue: #2980d9;
+    --blue-dark: #2270c2;
+    --teal: #2fb9c9;
+    --card: #ffffff;
+    --ink: #171c24;
+    --muted: #6b7280;
+    --line: #e5e7eb;
+    --green: #1fa971;
+    --green-soft: #dcf5ea;
+    --amber: #f0a92e;
+    --amber-soft: #fdf3dd;
+    --red: #d94848;
+    --red-soft: #fbe5e5;
+    --blue-soft: #e3eefb;
+    --radius: 14px;
+    --cat-a: #dc2626;
+    --cat-b: #ea7a17;
+    --cat-c: #16a34a;
+    --cat-d: #2563eb;
+    --cat-e: #8b5cf6;
+    --cat-f: #d97706;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+  }
+  svg { display: block; }
+
+  /* ============ LAYOUT ============ */
+  .app { display: flex; min-height: 100vh; }
+
+  /* ============ SIDEBAR ============ */
+  .sidebar {
+    width: 275px;
+    min-width: 275px;
+    background: var(--sidebar);
+    color: #e5e7eb;
+    display: flex;
+    flex-direction: column;
+    padding: 18px 14px;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; padding: 6px 8px 20px; border-bottom: 1px solid var(--sidebar-border); }
+  .brand-icon {
+    width: 42px; height: 42px; border-radius: 11px;
+    background: linear-gradient(135deg, #1f6f7e, #2fb9c9);
+    display: flex; align-items: center; justify-content: center;
+    color: #d9f6fa;
+  }
+  .brand-name { font-weight: 700; font-size: 1.05rem; color: #fff; }
+  .brand-sub { font-size: 0.78rem; color: #9ca3af; }
+
+  .nav { margin-top: 18px; display: flex; flex-direction: column; gap: 6px; }
+  .nav-btn {
+    display: flex; align-items: center; gap: 11px;
+    padding: 12px 14px;
+    background: none; border: none; cursor: pointer;
+    color: #cbd2da; font-size: 0.93rem; font-weight: 500;
+    border-radius: 10px; text-align: left; width: 100%;
+    transition: background 0.15s, color 0.15s;
+    font-family: inherit;
+  }
+  .nav-btn:hover { background: #21252d; color: #fff; }
+  .nav-btn.active { background: var(--blue); color: #fff; font-weight: 600; }
+
+  .sidebar-bottom { margin-top: auto; display: flex; flex-direction: column; gap: 12px; }
+  .jefe-access {
+    display: flex; align-items: center; gap: 9px;
+    background: none; border: none; cursor: pointer;
+    color: #8b929c; font-size: 0.9rem; font-weight: 600;
+    padding: 8px 10px; border-radius: 8px; font-family: inherit;
+  }
+  .jefe-access:hover { color: #d1d5db; }
+  .jefe-session {
+    background: #1b2733; border: 1px solid #24435a; border-radius: 10px; padding: 12px 14px;
+  }
+  .jefe-session-name { display: flex; align-items: center; gap: 8px; color: var(--teal); font-weight: 600; font-size: 0.9rem; }
+  .jefe-logout {
+    display: flex; align-items: center; gap: 8px;
+    background: none; border: none; cursor: pointer; font-family: inherit;
+    color: #9ca3af; font-size: 0.83rem; margin-top: 8px; padding: 0;
+  }
+  .jefe-logout:hover { color: #e5e7eb; }
+  .confidential-note {
+    background: var(--sidebar-card); border-radius: 10px; padding: 13px 15px;
+    font-size: 0.82rem; color: #9ca3af; line-height: 1.5;
+  }
+
+  /* ============ MAIN ============ */
+  .main { flex: 1; padding: 34px 44px 60px; max-width: 1160px; }
+  .page-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 22px; flex-wrap: wrap; }
+  .page-title { font-size: 1.85rem; font-weight: 800; letter-spacing: -0.02em; }
+  .page-sub { color: #47555a; margin-top: 4px; font-size: 0.95rem; }
+  .head-row { display: flex; align-items: center; gap: 14px; }
+  .head-icon {
+    width: 44px; height: 44px; border-radius: 50%;
+    background: #d7f6e9; color: var(--blue);
+    display: flex; align-items: center; justify-content: center;
+    border: 1px solid #bfeeda;
+  }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    border: none; cursor: pointer; font-family: inherit;
+    font-size: 0.92rem; font-weight: 600;
+    padding: 11px 18px; border-radius: 9px;
+    transition: filter 0.15s, transform 0.1s;
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn-blue { background: var(--blue); color: #fff; }
+  .btn-blue:hover { filter: brightness(1.07); }
+  .btn-teal { background: #4fb3c6; color: #fff; width: 100%; justify-content: center; }
+  .btn-teal:hover { filter: brightness(1.05); }
+
+  /* ============ CARDS ============ */
+  .card {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 24px 26px;
+    box-shadow: 0 1px 3px rgba(23, 28, 36, 0.07);
+    margin-bottom: 22px;
+  }
+  .card-title { font-size: 1.08rem; font-weight: 700; margin-bottom: 4px; }
+  .card-sub { color: var(--muted); font-size: 0.88rem; margin-bottom: 16px; }
+
+  /* Restricted banner */
+  .restricted {
+    background: #c8f2df;
+    border: 1px solid #9fe3c6;
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    display: flex; gap: 12px; align-items: flex-start;
+    margin-bottom: 24px;
+  }
+  .restricted-icon { color: var(--red); margin-top: 2px; }
+  .restricted-title { color: var(--red); font-weight: 700; font-size: 0.93rem; margin-bottom: 3px; }
+  .restricted-text { font-size: 0.87rem; color: #33413c; line-height: 1.5; }
+
+  /* Stat cards */
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 18px; margin-bottom: 24px; }
+  .stat {
+    background: var(--card); border-radius: var(--radius);
+    padding: 22px 20px; display: flex; align-items: center; gap: 15px;
+    box-shadow: 0 1px 3px rgba(23, 28, 36, 0.07);
+  }
+  .stat-icon { width: 52px; height: 52px; border-radius: 14px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .stat-num { font-size: 1.7rem; font-weight: 800; line-height: 1.1; }
+  .stat-label { font-size: 0.84rem; color: var(--muted); line-height: 1.3; }
+
+  /* Charts */
+  .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+  @media (max-width: 900px) { .charts { grid-template-columns: 1fr; } }
+  .chart-card { background: var(--card); border-radius: var(--radius); padding: 24px 26px; box-shadow: 0 1px 3px rgba(23,28,36,0.07); }
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; font-size: 0.8rem; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+  /* ============ CATEGORY SELECTOR ============ */
+  .cat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  @media (max-width: 900px) { .cat-grid { grid-template-columns: 1fr; } }
+  .cat-card {
+    border: 1.5px solid var(--line); border-radius: 12px;
+    padding: 16px; cursor: pointer; background: #fff;
+    transition: border-color 0.15s, box-shadow 0.15s;
+    font-family: inherit; text-align: left;
+  }
+  .cat-card:hover { border-color: #b9c2cc; }
+  .cat-card.selected { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(41, 128, 217, 0.15); }
+  .cat-card-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .cat-letter {
+    width: 30px; height: 30px; border-radius: 8px; color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 0.95rem; flex-shrink: 0;
+  }
+  .cat-name { font-weight: 700; font-size: 0.92rem; line-height: 1.25; }
+  .cat-desc { font-size: 0.82rem; color: var(--muted); line-height: 1.45; }
+  .cat-plazo { margin-top: 10px; font-size: 0.75rem; font-weight: 700; display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 99px; }
+  .plazo-urgente { background: var(--red-soft); color: var(--red); }
+  .plazo-diferido { background: var(--blue-soft); color: var(--cat-d); }
+
+  /* Category info banner (after selection) */
+  .cat-info { border-radius: 12px; padding: 16px 18px; margin-top: 18px; font-size: 0.87rem; line-height: 1.55; display: flex; gap: 12px; }
+  .cat-info.urgente { background: var(--red-soft); border: 1px solid #f3c8c8; color: #7c2d2d; }
+  .cat-info.diferido { background: var(--blue-soft); border: 1px solid #c8dcf3; color: #1e3a5f; }
+  .cat-info.nearmiss { background: var(--green-soft); border: 1px solid #b9e8d2; color: #14532d; }
+  .cat-info strong { display: block; margin-bottom: 4px; }
+
+  /* ============ FORMS ============ */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 26px; }
+  @media (max-width: 800px) { .form-grid { grid-template-columns: 1fr; } }
+  .field { display: flex; flex-direction: column; gap: 7px; }
+  .field.full { grid-column: 1 / -1; }
+  .field label { font-weight: 600; font-size: 0.88rem; }
+  .field input, .field textarea, .field select {
+    font-family: inherit; font-size: 0.92rem; color: var(--ink);
+    padding: 11px 13px; border: 1px solid #d7dce2; border-radius: 9px;
+    background: #fff; transition: border-color 0.15s, box-shadow 0.15s;
+    width: 100%;
+  }
+  .field input:focus, .field textarea:focus, .field select:focus {
+    outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(41,128,217,0.13);
+  }
+  .field input:disabled { background: #f3f4f6; color: #9ca3af; }
+  .field textarea { resize: vertical; min-height: 130px; line-height: 1.5; }
+  .field .hint { font-size: 0.78rem; color: var(--muted); }
+  .form-actions { margin-top: 26px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .form-note { font-size: 0.8rem; color: var(--muted); line-height: 1.5; }
+
+  /* ============ LIST (confidenciales) ============ */
+  .toolbar { display: flex; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+  .search-box { flex: 1; min-width: 240px; position: relative; }
+  .search-box svg { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: #9ca3af; }
+  .search-box input {
+    width: 100%; padding: 11px 14px 11px 40px;
+    border: none; border-radius: 10px; font-family: inherit; font-size: 0.9rem;
+    background: #fff; box-shadow: 0 1px 3px rgba(23,28,36,0.06);
+  }
+  .search-box input:focus { outline: 2px solid var(--blue); }
+  .toolbar select {
+    padding: 11px 14px; border: none; border-radius: 10px;
+    font-family: inherit; font-size: 0.88rem; font-weight: 600; color: var(--ink);
+    background: #fff; box-shadow: 0 1px 3px rgba(23,28,36,0.06); cursor: pointer;
+  }
+  .result-count { font-size: 0.85rem; color: #3d4b50; margin-bottom: 14px; }
+
+  .inc-card {
+    background: var(--card); border-radius: var(--radius);
+    padding: 20px 22px; margin-bottom: 16px;
+    box-shadow: 0 1px 3px rgba(23,28,36,0.07);
+    cursor: pointer; transition: box-shadow 0.15s;
+  }
+  .inc-card:hover { box-shadow: 0 4px 14px rgba(23,28,36,0.13); }
+  .inc-top { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 0.78rem; font-weight: 600;
+    padding: 5px 11px; border-radius: 8px; border: 1px solid var(--line);
+    background: #f8fafc; color: #374151;
+  }
+  .chip-estado-Pendiente { background: var(--amber-soft); color: #92600a; border-color: #f3ddb0; }
+  .chip-estado-En\ Revisión { background: var(--blue-soft); color: #1d4f8c; border-color: #c8dcf3; }
+  .chip-estado-Resuelta { background: var(--green-soft); color: #166b4a; border-color: #b9e8d2; }
+  .inc-actions { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+  .btn-del {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: none; border: none; cursor: pointer; font-family: inherit;
+    color: var(--red); font-size: 0.83rem; font-weight: 600; padding: 4px 6px; border-radius: 6px;
+  }
+  .btn-del:hover { background: var(--red-soft); }
+  .inc-desc {
+    font-size: 0.93rem; line-height: 1.55; color: #2b3440; margin-bottom: 13px;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .inc-meta { display: flex; gap: 20px; flex-wrap: wrap; font-size: 0.82rem; color: var(--muted); }
+  .inc-meta span { display: inline-flex; align-items: center; gap: 6px; }
+  .chev { color: #b3bac2; }
+
+  /* ============ MODALS ============ */
+  .overlay {
+    position: fixed; inset: 0; background: rgba(10, 14, 12, 0.66);
+    display: none; align-items: center; justify-content: center; z-index: 100; padding: 20px;
+  }
+  .overlay.open { display: flex; }
+  .modal {
+    background: #a9ecd3; border-radius: 18px; padding: 30px 34px;
+    width: 100%; max-width: 420px; position: relative;
+    animation: pop 0.18s ease;
+  }
+  .modal-white { background: #fff; max-width: 640px; max-height: 88vh; overflow-y: auto; }
+  @keyframes pop { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
+  .modal-close {
+    position: absolute; top: 14px; right: 16px;
+    background: none; border: none; cursor: pointer; color: #3d4b50; padding: 4px;
+  }
+  .modal-shield {
+    width: 52px; height: 52px; border-radius: 50%; margin: 0 auto 14px;
+    background: #cfeaf5; color: var(--blue);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .modal h2 { text-align: center; font-size: 1.25rem; margin-bottom: 8px; }
+  .modal-sub { text-align: center; font-size: 0.88rem; color: #33514a; line-height: 1.5; margin-bottom: 20px; }
+  .pass-wrap { position: relative; margin-bottom: 16px; }
+  .pass-wrap input {
+    width: 100%; padding: 11px 42px 11px 13px;
+    border: 1.5px solid var(--blue); border-radius: 9px;
+    font-family: inherit; font-size: 1rem; letter-spacing: 2px; background: #fff;
+  }
+  .pass-wrap input:focus { outline: none; box-shadow: 0 0 0 3px rgba(41,128,217,0.18); }
+  .pass-toggle { position: absolute; right: 11px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: #6b7280; }
+  .pass-label { font-weight: 600; font-size: 0.88rem; margin-bottom: 7px; display: block; }
+  .pass-error { color: var(--red); font-size: 0.83rem; margin: -8px 0 12px; display: none; }
+
+  /* Detail modal */
+  .det-section { margin-bottom: 18px; }
+  .det-section h4 { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 8px; }
+  .det-row { display: flex; gap: 8px; font-size: 0.9rem; padding: 4px 0; }
+  .det-row b { min-width: 150px; font-weight: 600; }
+  .det-desc { background: #f8fafc; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; font-size: 0.9rem; line-height: 1.6; }
+
+  /* Success */
+  .success-icon { width: 60px; height: 60px; border-radius: 50%; margin: 0 auto 16px; background: var(--green-soft); color: var(--green); display: flex; align-items: center; justify-content: center; }
+  .notify-list { background: #f0faf5; border: 1px solid #c4ebd8; border-radius: 10px; padding: 14px 18px; font-size: 0.87rem; line-height: 1.7; margin: 14px 0; text-align: left; }
+
+  .empty { text-align: center; color: #47555a; padding: 40px 0; font-size: 0.93rem; }
+
+  @media (max-width: 760px) {
+    .app { flex-direction: column; }
+    .sidebar { width: 100%; min-width: 0; height: auto; position: static; }
+    .main { padding: 22px 18px 50px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-icon" id="i-activity"></div>
+      <div>
+        <div class="brand-name">Quirófano</div>
+        <div class="brand-sub">Gestión de Incidencias</div>
+      </div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+    <div class="sidebar-bottom" id="sidebar-bottom"></div>
+  </aside>
+  <main class="main" id="main"></main>
+</div>
+
+<!-- Modal: acceso jefe -->
+<div class="overlay" id="jefe-overlay">
+  <div class="modal">
+    <button class="modal-close" onclick="closeJefeModal()" aria-label="Cerrar">✕</button>
+    <div class="modal-shield">${'' /* filled by JS */}<span id="shield-slot"></span></div>
+    <h2>Acceso Restringido</h2>
+    <p class="modal-sub">Ingrese la clave secreta del Jefe de Quirófanos para ver las incidencias confidenciales.</p>
+    <label class="pass-label" for="jefe-pass">Clave de acceso</label>
+    <div class="pass-wrap">
+      <input type="password" id="jefe-pass" autocomplete="off">
+      <button class="pass-toggle" id="pass-toggle" aria-label="Mostrar clave"></button>
+    </div>
+    <p class="pass-error" id="pass-error">Clave incorrecta. Intente nuevamente.</p>
+    <button class="btn btn-teal" onclick="tryJefeLogin()"><span id="ingresar-icon"></span> Ingresar</button>
+  </div>
+</div>
+
+<!-- Modal: detalle -->
+<div class="overlay" id="det-overlay">
+  <div class="modal modal-white" id="det-modal"></div>
+</div>
+
+<!-- Modal: éxito -->
+<div class="overlay" id="ok-overlay">
+  <div class="modal modal-white" id="ok-modal" style="max-width:480px;"></div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script>
+'use strict';
+
+/* ================= ICONS (lucide-style, inline SVG) ================= */
+const I = (paths, size = 18) =>
+  `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
+const ICONS = {
+  activity: I('<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>', 22),
+  grid: I('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>'),
+  filePlus: I('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 18v-6"/><path d="M9 15h6"/>'),
+  list: I('<path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/>'),
+  shield: I('<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>'),
+  shieldCheck: I('<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>', 22),
+  logout: I('<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>', 15),
+  lock: I('<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>'),
+  alertTri: I('<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/>', 22),
+  clock: I('<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>', 22),
+  eye: I('<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>', 22),
+  eyeSm: I('<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>', 16),
+  checkCircle: I('<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>', 22),
+  search: I('<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>', 16),
+  trash: I('<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>', 14),
+  chevron: I('<path d="m9 18 6-6-6-6"/>', 18),
+  calendar: I('<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/>', 14),
+  steth: I('<path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6 6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3"/><path d="M8 15v1a6 6 0 0 0 6 6 6 6 0 0 0 6-6v-4"/><circle cx="20" cy="10" r="2"/>', 14),
+  user: I('<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>', 14),
+  send: I('<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>', 16),
+  key: I('<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/>', 15),
+  bell: I('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>', 16),
+  info: I('<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>', 18),
+};
+
+/* ================= CATEGORÍAS (Manual HRU 11.9.2) ================= */
+const CATS = {
+  A: {
+    nombre: 'Efectos adversos clínicos graves',
+    desc: 'Cirugía en paciente, sitio o procedimiento incorrecto. Objeto retenido. Muerte inesperada. Complicación mayor no anticipada. Reacción transfusional grave.',
+    color: 'var(--cat-a)', urgente: true, expediente: true,
+  },
+  B: {
+    nombre: 'Efectos adversos clínicos moderados',
+    desc: 'Infección de sitio quirúrgico diagnosticada. Hemorragia intraoperatoria que requiere transfusión. Lesión de órgano vecino. Complicación anestésica.',
+    color: 'var(--cat-b)', urgente: true, expediente: true,
+  },
+  C: {
+    nombre: 'Cuasi-accidentes (near miss)',
+    desc: 'Situaciones detectadas a tiempo que evitaron el daño: error de lateralidad corregido en pausa quirúrgica, fármaco equivocado no administrado, conteo incorrecto detectado antes del cierre.',
+    color: 'var(--cat-c)', urgente: true, expediente: false,
+  },
+  D: {
+    nombre: 'Incidencias de proceso y programación',
+    desc: 'Suspensión no planificada con causa registrada. Atraso > 60 min en inicio de turno. Falta de insumo crítico. Incumplimiento de la Lista de Verificación. Conflicto entre servicios.',
+    color: 'var(--cat-d)', urgente: false, expediente: false,
+  },
+  E: {
+    nombre: 'Incidencias de gestión y comunicación',
+    desc: 'Reclamos formales entre servicios. Solicitudes fuera de plazo. Registros incompletos en la app. Informe operatorio fuera de término.',
+    color: 'var(--cat-e)', urgente: false, expediente: false,
+  },
+  F: {
+    nombre: 'Incidencias de bioseguridad y residuos',
+    desc: 'Incumplimiento de segregación de residuos biopatogénicos. Accidente con cortopunzante. Error en el reprocesamiento de endoscopios. Falla en la esterilización.',
+    color: 'var(--cat-f)', urgente: false, expediente: false,
+  },
+};
+const ESTADOS = ['Pendiente', 'En Revisión', 'Resuelta'];
+const ESTADO_COLOR = { 'Pendiente': 'var(--amber)', 'En Revisión': 'var(--blue)', 'Resuelta': 'var(--green)' };
+const JEFE_CLAVE = '0112'; // Clave del Jefe de Quirófanos — cambiar aquí
+
+/* ================= DATOS ================= */
+const SEED = [
+  {
+    id: 1, categoria: 'D', estado: 'Resuelta',
+    fechaIncidencia: '2026-05-21', horaIncidencia: '08:15', fechaReporte: '2026-05-21',
+    personal: 'Dr. Roberto Sánchez', servicio: 'Cirugía Cardiovascular',
+    desglose: 'Faltaron insumos esterilizados necesarios para la cirugía de bypass coronario. El equipo de enfermería tuvo que solicitar materiales de emergencia a otro piso, lo que generó una demora de 40 minutos en el inicio del procedimiento programado.',
+    informante: { nombre: 'Ana Laura Domínguez', dni: '27.845.123', telefono: '2901 44-1234', mail: 'adominguez@hru.gob.ar' },
+  },
+  {
+    id: 2, categoria: 'D', estado: 'Resuelta',
+    fechaIncidencia: '2026-05-19', horaIncidencia: '07:30', fechaReporte: '2026-05-19',
+    personal: 'Dr. Martín López', servicio: 'Programación Quirúrgica',
+    desglose: 'Se detectó un error en la programación del quirófano N°3, donde se asignaron dos intervenciones en el mismo horario. El conflicto generó un retraso de 45 minutos en la segunda cirugía y obligó a reorganizar el cronograma del día.',
+    informante: { nombre: 'María Elena Gutiérrez', dni: '30.221.456', telefono: '2901 44-5678', mail: 'mgutierrez@hru.gob.ar' },
+  },
+  {
+    id: 3, categoria: 'E', estado: 'Resuelta',
+    fechaIncidencia: '2026-05-12', horaIncidencia: '', fechaReporte: '2026-05-13',
+    personal: 'Dr. Alejandro Ruiz', servicio: 'Traumatología',
+    desglose: 'El informe operatorio de una artroplastia de cadera fue cargado en el sistema fuera del plazo establecido, lo que demoró la respuesta a la auditoría interna y el alta administrativa del paciente.',
+    informante: { nombre: 'Carlos Alberto Medina', dni: '25.634.987', telefono: '2901 44-9012', mail: 'cmedina@hru.gob.ar' },
+  },
+];
+
+/* ================= CONFIGURACIÓN FIREBASE =================
+   Pegar aquí la configuración del proyecto de Firebase
+   (Consola de Firebase → Configuración del proyecto → Tus apps → SDK setup and configuration → Config).
+   Con la configuración cargada, todas las computadoras ven las mismas incidencias en tiempo real.
+   Si se deja vacía, la app funciona en modo local (los datos quedan solo en este navegador). */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyAZ289QRoZ7iqOa_0ljd6JXecpoA84H_U4",
+  authDomain: "incidencias-hru.firebaseapp.com",
+  databaseURL: "https://incidencias-hru-default-rtdb.firebaseio.com",
+  projectId: "incidencias-hru",
+  storageBucket: "incidencias-hru.firebasestorage.app",
+  messagingSenderId: "548484301343",
+  appId: "1:548484301343:web:5c87f4fb1ebe77fba28b2a"
+};
+
+const STORE_KEY = 'hru_incidencias_v2';
+let incidencias = [];
+let dbRef = null;
+const cloudOn = typeof firebase !== 'undefined' && !!FIREBASE_CONFIG.databaseURL;
+
+function ordenar(arr) {
+  return arr.sort((a, b) =>
+    String(b.fechaIncidencia || '').localeCompare(String(a.fechaIncidencia || '')) || b.id - a.id);
+}
+function loadLocal() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) return ordenar(JSON.parse(raw));
+  } catch (e) { /* localStorage no disponible */ }
+  return ordenar(SEED.slice());
+}
+function saveLocal() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(incidencias)); } catch (e) {}
+}
+function initStore(onReady) {
+  if (!cloudOn) { incidencias = loadLocal(); onReady(); return; }
+  firebase.initializeApp(FIREBASE_CONFIG);
+  dbRef = firebase.database().ref('incidencias');
+  let first = true;
+  dbRef.on('value', (snap) => {
+    const val = snap.val();
+    if (!val) {
+      // Base vacía: se cargan las incidencias iniciales una sola vez
+      if (first) SEED.forEach((s) => dbRef.child(s.id).set(s));
+      incidencias = ordenar(SEED.slice());
+    } else {
+      incidencias = ordenar(Object.values(val).filter(Boolean));
+    }
+    if (first) { first = false; onReady(); }
+    else refreshView();
+  }, () => {
+    // Sin conexión con Firebase: se continúa en modo local
+    dbRef = null;
+    incidencias = loadLocal();
+    if (first) { first = false; onReady(); }
+  });
+}
+function addInc(inc) {
+  if (dbRef) { dbRef.child(inc.id).set(inc); return; }
+  incidencias.unshift(inc);
+  incidencias = ordenar(incidencias);
+  saveLocal();
+}
+function removeInc(id) {
+  incidencias = incidencias.filter((i) => i.id !== id);
+  if (dbRef) dbRef.child(id).remove(); else saveLocal();
+}
+function updateEstado(id, estado) {
+  const i = incidencias.find((x) => x.id === id);
+  if (i) i.estado = estado;
+  if (dbRef) dbRef.child(id + '/estado').set(estado); else saveLocal();
+}
+function refreshView() {
+  if (view === 'panel') renderPanel();
+  else if (view === 'confidenciales') renderConfidenciales();
+}
+
+let jefe = sessionStorage.getItem('hru_jefe') === '1';
+let view = 'panel';
+let filtros = { q: '', cat: '', estado: '' };
+let formCat = null;
+
+/* ================= HELPERS ================= */
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+function fmtFecha(iso) {
+  if (!iso) return '—';
+  const [y, m, d] = iso.split('-').map(Number);
+  return `${d} ${MESES[m - 1]} ${y}`;
+}
+function hoyISO() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function plazoChip(cat) {
+  return CATS[cat].urgente
+    ? `<span class="cat-plazo plazo-urgente">${ICONS.clock.replace('22', '12').replace('22', '12')} Reporte inmediato · 2 h</span>`
+    : `<span class="cat-plazo plazo-diferido">${ICONS.clock.replace('22', '12').replace('22', '12')} Reporte diferido · 24 h</span>`;
+}
+
+/* ================= SIDEBAR ================= */
+function renderSidebar() {
+  const items = [
+    { id: 'panel', icon: ICONS.grid, label: 'Panel' },
+    { id: 'nueva', icon: ICONS.filePlus, label: 'Nueva Incidencia' },
+  ];
+  if (jefe) items.push({ id: 'confidenciales', icon: ICONS.list, label: 'Incidencias Confidenciales' });
+  $('nav').innerHTML = items.map((it) =>
+    `<button class="nav-btn ${view === it.id ? 'active' : ''}" onclick="go('${it.id}')">${it.icon} ${it.label}</button>`
+  ).join('');
+
+  const bottom = jefe
+    ? `<div class="jefe-session">
+         <div class="jefe-session-name">${ICONS.shield} Jefe de Quirófanos</div>
+         <button class="jefe-logout" onclick="jefeLogout()">${ICONS.logout} Cerrar sesión de jefe</button>
+       </div>`
+    : `<button class="jefe-access" onclick="openJefeModal()">${ICONS.shield} Acceso Jefe</button>`;
+  $('sidebar-bottom').innerHTML = bottom +
+    `<div class="confidential-note">Las incidencias son confidenciales. Solo el Jefe de Quirófanos puede acceder al contenido.</div>`;
+}
+
+/* ================= NAVEGACIÓN ================= */
+function go(v) {
+  if (v === 'confidenciales' && !jefe) { openJefeModal(); return; }
+  view = v;
+  renderSidebar();
+  if (v === 'panel') renderPanel();
+  else if (v === 'nueva') renderNueva();
+  else renderConfidenciales();
+  window.scrollTo(0, 0);
+}
+
+/* ================= PANEL ================= */
+function renderPanel() {
+  const total = incidencias.length;
+  const por = (e) => incidencias.filter((i) => i.estado === e).length;
+  const stats = [
+    { n: total, l: 'Total<br>Incidencias', icon: ICONS.alertTri, bg: 'var(--red-soft)', fg: 'var(--red)' },
+    { n: por('Pendiente'), l: 'Pendientes', icon: ICONS.clock, bg: 'var(--amber-soft)', fg: 'var(--amber)' },
+    { n: por('En Revisión'), l: 'En Revisión', icon: ICONS.eye, bg: 'var(--blue-soft)', fg: 'var(--blue)' },
+    { n: por('Resuelta'), l: 'Resueltas', icon: ICONS.checkCircle, bg: 'var(--green-soft)', fg: 'var(--green)' },
+  ];
+
+  $('main').innerHTML = `
+    <div class="page-head">
+      <div>
+        <h1 class="page-title">Panel de Incidencias-HRU</h1>
+        <p class="page-sub">Estadísticas generales del sistema de incidencias quirúrgicas</p>
+      </div>
+      <button class="btn btn-blue" onclick="go('nueva')">${ICONS.filePlus} Informar Incidencia</button>
+    </div>
+
+    <div class="restricted">
+      <div class="restricted-icon">${ICONS.lock}</div>
+      <div>
+        <div class="restricted-title">Acceso restringido</div>
+        <div class="restricted-text">El contenido de las incidencias es <b>estrictamente confidencial</b>. Solo el Jefe de Quirófanos puede acceder al detalle de cada incidencia mediante clave secreta.</div>
+      </div>
+    </div>
+
+    <div class="stats">
+      ${stats.map((s) => `
+        <div class="stat">
+          <div class="stat-icon" style="background:${s.bg};color:${s.fg}">${s.icon}</div>
+          <div><div class="stat-num">${s.n}</div><div class="stat-label">${s.l}</div></div>
+        </div>`).join('')}
+    </div>
+
+    <div class="charts">
+      <div class="chart-card">
+        <div class="card-title" style="margin-bottom:18px">Incidencias por Categoría</div>
+        ${barChart()}
+      </div>
+      <div class="chart-card">
+        <div class="card-title" style="margin-bottom:18px">Estado de Incidencias</div>
+        ${donutChart()}
+      </div>
+    </div>`;
+}
+
+function barChart() {
+  const counts = Object.keys(CATS).map((k) => incidencias.filter((i) => i.categoria === k).length);
+  const max = Math.max(4, ...counts);
+  const W = 460, H = 240, padL = 30, padB = 28, padT = 10;
+  const cw = (W - padL - 10) / 6;
+  let bars = '', grid = '', labels = '';
+  for (let t = 0; t <= max; t++) {
+    if (max > 6 && t % 2 !== 0) continue;
+    const y = padT + (H - padT - padB) * (1 - t / max);
+    grid += `<line x1="${padL}" y1="${y}" x2="${W - 6}" y2="${y}" stroke="#d8dde3" stroke-dasharray="4 4" stroke-width="1"/>
+             <text x="${padL - 8}" y="${y + 4}" font-size="11" fill="#8b929c" text-anchor="end">${t}</text>`;
+  }
+  Object.keys(CATS).forEach((k, idx) => {
+    const c = counts[idx];
+    const bh = (H - padT - padB) * (c / max);
+    const x = padL + idx * cw + cw * 0.22;
+    bars += `<rect x="${x}" y="${H - padB - bh}" width="${cw * 0.56}" height="${Math.max(bh, 0)}" rx="5" fill="${CATS[k].color.replace('var(--cat-', '').length ? getComputedStyle(document.documentElement).getPropertyValue('--cat-' + k.toLowerCase()).trim() : '#888'}"/>`;
+    labels += `<text x="${padL + idx * cw + cw / 2}" y="${H - 8}" font-size="12" font-weight="700" fill="#4b5563" text-anchor="middle">${k}</text>`;
+  });
+  return `<div style="overflow-x:auto"><svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:${W}px">${grid}${bars}${labels}</svg></div>
+    <div class="legend">${Object.keys(CATS).map((k) => `<span><span class="dot" style="background:${CATS[k].color}"></span>${k} — ${CATS[k].nombre}</span>`).join('')}</div>`;
+}
+
+function donutChart() {
+  const total = incidencias.length;
+  const R = 74, CX = 110, CY = 105, SW = 34;
+  const circ = 2 * Math.PI * R;
+  let segs = '', off = 0;
+  const partes = ESTADOS.map((e) => ({ e, n: incidencias.filter((i) => i.estado === e).length })).filter((p) => p.n > 0);
+  if (!total) {
+    segs = `<circle cx="${CX}" cy="${CY}" r="${R}" fill="none" stroke="#e5e7eb" stroke-width="${SW}"/>`;
+  } else {
+    partes.forEach((p) => {
+      const frac = p.n / total;
+      segs += `<circle cx="${CX}" cy="${CY}" r="${R}" fill="none"
+        stroke="${p.e === 'Pendiente' ? '#f0a92e' : p.e === 'En Revisión' ? '#2980d9' : '#1fa971'}"
+        stroke-width="${SW}" stroke-dasharray="${frac * circ} ${circ}" stroke-dashoffset="${-off * circ}"
+        transform="rotate(-90 ${CX} ${CY})"/>`;
+      off += frac;
+    });
+  }
+  return `<div style="display:flex;justify-content:center"><svg viewBox="0 0 220 210" style="width:220px">
+      ${segs}
+      <text x="${CX}" y="${CY - 2}" text-anchor="middle" font-size="30" font-weight="800" fill="#171c24">${total}</text>
+      <text x="${CX}" y="${CY + 20}" text-anchor="middle" font-size="11" fill="#8b929c">incidencias</text>
+    </svg></div>
+    <div class="legend" style="justify-content:center">
+      ${ESTADOS.map((e) => `<span><span class="dot" style="background:${ESTADO_COLOR[e]};border-radius:50%"></span>${e} (${incidencias.filter((i) => i.estado === e).length})</span>`).join('')}
+    </div>`;
+}
+
+/* ================= NUEVA INCIDENCIA ================= */
+function renderNueva() {
+  formCat = null;
+  $('main').innerHTML = `
+    <div class="page-head">
+      <div>
+        <h1 class="page-title">Nueva Incidencia</h1>
+        <p class="page-sub">Complete el formulario para reportar una incidencia del bloque quirúrgico</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Categoría de la Incidencia</div>
+      <div class="card-sub">Seleccione la categoría según la clasificación del Manual de Quirófano Central (11.9.2)</div>
+      <div class="cat-grid">
+        ${Object.keys(CATS).map((k) => `
+          <button type="button" class="cat-card" id="cat-${k}" onclick="pickCat('${k}')">
+            <div class="cat-card-head">
+              <span class="cat-letter" style="background:${CATS[k].color}">${k}</span>
+              <span class="cat-name">${CATS[k].nombre}</span>
+            </div>
+            <div class="cat-desc">${CATS[k].desc}</div>
+            ${plazoChip(k)}
+          </button>`).join('')}
+      </div>
+      <div id="cat-info-slot"></div>
+    </div>
+
+    <form onsubmit="submitIncidencia(event)">
+      <div class="card">
+        <div class="card-title" style="margin-bottom:18px">Datos de la Incidencia</div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="f-fecha">Fecha de la Incidencia *</label>
+            <input type="date" id="f-fecha" required max="${hoyISO()}" value="${hoyISO()}">
+          </div>
+          <div class="field">
+            <label for="f-hora">Hora de la Incidencia</label>
+            <input type="time" id="f-hora">
+            <span class="hint">Permite verificar el cumplimiento del plazo de reporte (2 h / 24 h)</span>
+          </div>
+          <div class="field">
+            <label for="f-freporte">Fecha del Reporte</label>
+            <input type="text" id="f-freporte" value="${fmtFecha(hoyISO())}" disabled>
+          </div>
+          <div class="field">
+            <label for="f-personal">Personal Implicado *</label>
+            <input type="text" id="f-personal" required placeholder="Nombre del personal implicado">
+          </div>
+          <div class="field">
+            <label for="f-servicio">Servicio Implicado *</label>
+            <input type="text" id="f-servicio" required placeholder="Ej: Traumatología, Cardiología...">
+          </div>
+          <div class="field full">
+            <label for="f-desglose">Desglose de la Incidencia *</label>
+            <textarea id="f-desglose" required placeholder="Describa detalladamente los hechos, circunstancias y cualquier información relevante sobre la incidencia..."></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Datos del Informante</div>
+        <div class="card-sub">La respuesta a la incidencia será enviada al mail institucional</div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="f-nombre">Nombre y Apellido *</label>
+            <input type="text" id="f-nombre" required placeholder="Nombre completo">
+          </div>
+          <div class="field">
+            <label for="f-dni">DNI *</label>
+            <input type="text" id="f-dni" required placeholder="Número de documento">
+          </div>
+          <div class="field">
+            <label for="f-tel">Teléfono *</label>
+            <input type="tel" id="f-tel" required placeholder="Número de teléfono">
+          </div>
+          <div class="field">
+            <label for="f-mail">Mail Institucional *</label>
+            <input type="email" id="f-mail" required placeholder="correo@institucion.edu">
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-blue">${ICONS.send} Enviar Incidencia</button>
+          <p class="form-note">${ICONS.shield.replace('18', '13').replace('18', '13')} Sistema de carácter <b>no punitivo</b>. El nombre del reportante tiene acceso restringido a la Jefatura del SQC y a la Dirección Médica.</p>
+        </div>
+      </div>
+    </form>`;
+}
+
+function pickCat(k) {
+  formCat = k;
+  Object.keys(CATS).forEach((c) => $('cat-' + c).classList.toggle('selected', c === k));
+  const cat = CATS[k];
+  let html;
+  if (k === 'C') {
+    html = `<div class="cat-info nearmiss">${ICONS.info}<div>
+      <strong>Reporte inmediato — dentro de las 2 horas del evento</strong>
+      El sistema notifica automáticamente a la <b>Jefatura del SQC</b>, al <b>Jefe del Servicio implicado</b> y a la <b>Dirección Médica</b>.
+      El reporte de un near miss es considerado una <b>acción positiva</b> y valorada en la evaluación de desempeño del personal.</div></div>`;
+  } else if (cat.urgente) {
+    html = `<div class="cat-info urgente">${ICONS.bell}<div>
+      <strong>Reporte inmediato — dentro de las 2 horas del evento</strong>
+      El sistema notifica automáticamente a la <b>Jefatura del SQC</b>, al <b>Jefe del Servicio implicado</b> y a la <b>Dirección Médica</b>.
+      La categoría ${k} requiere <b>apertura simultánea de un expediente de evento adverso</b>.</div></div>`;
+  } else {
+    html = `<div class="cat-info diferido">${ICONS.info}<div>
+      <strong>Reporte diferido — dentro de las 24 horas del evento</strong>
+      El <b>Jefe del Servicio implicado</b> y la <b>Jefatura del SQC</b> son co-responsables del reporte.</div></div>`;
+  }
+  $('cat-info-slot').innerHTML = html;
+}
+
+function submitIncidencia(e) {
+  e.preventDefault();
+  if (!formCat) {
+    $('cat-info-slot').innerHTML = `<div class="cat-info urgente">${ICONS.alertTri.replace('22','18').replace('22','18')}<div><strong>Seleccione una categoría</strong>Debe elegir la categoría de la incidencia (A–F) antes de enviar el reporte.</div></div>`;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
+  const inc = {
+    id: Date.now(),
+    categoria: formCat,
+    estado: 'Pendiente',
+    fechaIncidencia: $('f-fecha').value,
+    horaIncidencia: $('f-hora').value,
+    fechaReporte: hoyISO(),
+    personal: $('f-personal').value.trim(),
+    servicio: $('f-servicio').value.trim(),
+    desglose: $('f-desglose').value.trim(),
+    informante: {
+      nombre: $('f-nombre').value.trim(),
+      dni: $('f-dni').value.trim(),
+      telefono: $('f-tel').value.trim(),
+      mail: $('f-mail').value.trim(),
+    },
+  };
+  addInc(inc);
+  showSuccess(inc);
+}
+
+function showSuccess(inc) {
+  const cat = CATS[inc.categoria];
+  let plazoNote = '';
+  if (inc.horaIncidencia) {
+    const evento = new Date(`${inc.fechaIncidencia}T${inc.horaIncidencia}`);
+    const horas = (Date.now() - evento.getTime()) / 36e5;
+    const limite = cat.urgente ? 2 : 24;
+    plazoNote = horas <= limite
+      ? `<div style="color:var(--green);font-weight:600">✓ Reportada dentro del plazo (${cat.urgente ? '2 h' : '24 h'})</div>`
+      : `<div style="color:var(--red);font-weight:600">⚠ Reportada fuera del plazo de ${cat.urgente ? '2 h' : '24 h'} (${horas.toFixed(1)} h transcurridas)</div>`;
+  }
+  $('ok-modal').innerHTML = `
+    <button class="modal-close" onclick="closeOk()" aria-label="Cerrar">✕</button>
+    <div class="success-icon">${ICONS.checkCircle.replace('22','30').replace('22','30')}</div>
+    <h2>Incidencia registrada</h2>
+    <p class="modal-sub" style="color:var(--muted)">Categoría <b style="color:${cat.color}">${inc.categoria}</b> — ${cat.nombre}</p>
+    <div class="notify-list">
+      <b>${ICONS.bell.replace('16','14')} Notificación automática enviada a:</b><br>
+      · Jefatura del Servicio de Quirófanos Centrales (SQC)<br>
+      · Jefe del Servicio implicado (${esc(inc.servicio)})<br>
+      ${cat.urgente ? '· Dirección Médica<br>' : ''}
+      ${cat.expediente ? '· <b>Se abre expediente de evento adverso</b><br>' : ''}
+      ${plazoNote}
+    </div>
+    <p class="form-note" style="text-align:center;margin-bottom:16px">La respuesta será enviada a ${esc(inc.informante.mail)}</p>
+    <button class="btn btn-blue" style="width:100%;justify-content:center" onclick="closeOk()">Volver al panel</button>`;
+  $('ok-overlay').classList.add('open');
+}
+function closeOk() {
+  $('ok-overlay').classList.remove('open');
+  go('panel');
+}
+
+/* ================= CONFIDENCIALES (jefe) ================= */
+function renderConfidenciales() {
+  const list = incidencias.filter((i) => {
+    const q = filtros.q.toLowerCase();
+    const matchQ = !q || i.desglose.toLowerCase().includes(q) || i.personal.toLowerCase().includes(q) || i.servicio.toLowerCase().includes(q) || i.informante.nombre.toLowerCase().includes(q);
+    const matchC = !filtros.cat || i.categoria === filtros.cat;
+    const matchE = !filtros.estado || i.estado === filtros.estado;
+    return matchQ && matchC && matchE;
+  });
+
+  $('main').innerHTML = `
+    <div class="page-head">
+      <div class="head-row">
+        <div class="head-icon">${ICONS.shieldCheck}</div>
+        <div>
+          <h1 class="page-title">Incidencias Confidenciales</h1>
+          <p class="page-sub">Acceso exclusivo — Jefe de Quirófanos</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="search-box">
+        ${ICONS.search}
+        <input type="text" id="filter-q" placeholder="Buscar por descripción, médico, servicio..." value="${esc(filtros.q)}" oninput="setFiltro('q', this.value)">
+      </div>
+      <select onchange="setFiltro('cat', this.value)">
+        <option value="">Todas las categorías</option>
+        ${Object.keys(CATS).map((k) => `<option value="${k}" ${filtros.cat === k ? 'selected' : ''}>${k} — ${CATS[k].nombre}</option>`).join('')}
+      </select>
+      <select onchange="setFiltro('estado', this.value)">
+        <option value="">Todos los estados</option>
+        ${ESTADOS.map((e) => `<option ${filtros.estado === e ? 'selected' : ''}>${e}</option>`).join('')}
+      </select>
+    </div>
+    <div class="result-count">${list.length} incidencia(s) encontrada(s)</div>
+    ${list.length ? list.map(incCard).join('') : '<div class="empty">No se encontraron incidencias con los filtros aplicados.</div>'}`;
+
+  const q = $('filter-q');
+  q.focus();
+  q.setSelectionRange(q.value.length, q.value.length);
+}
+
+function incCard(i) {
+  const cat = CATS[i.categoria];
+  return `
+    <div class="inc-card" onclick="openDetalle(${i.id})">
+      <div class="inc-top">
+        <span class="chip"><span class="cat-letter" style="background:${cat.color};width:20px;height:20px;font-size:0.72rem;border-radius:6px">${i.categoria}</span> ${cat.nombre}</span>
+        <span class="chip chip-estado-${i.estado.replace(' ', '\\ ')}">${i.estado === 'Resuelta' ? ICONS.checkCircle.replace('22','13').replace('22','13') : i.estado === 'En Revisión' ? ICONS.eyeSm.replace('16','13') : ICONS.clock.replace('22','13').replace('22','13')} ${i.estado}</span>
+        ${cat.urgente ? '<span class="chip" style="background:var(--red-soft);color:var(--red);border-color:#f3c8c8">2 h</span>' : ''}
+        <div class="inc-actions">
+          <button class="btn-del" onclick="event.stopPropagation();delIncidencia(${i.id})">${ICONS.trash} Limpiar</button>
+          <span class="chev">${ICONS.chevron}</span>
+        </div>
+      </div>
+      <div class="inc-desc">${esc(i.desglose)}</div>
+      <div class="inc-meta">
+        <span>${ICONS.calendar} ${fmtFecha(i.fechaIncidencia)}</span>
+        <span>${ICONS.steth} ${esc(i.personal)}</span>
+        <span>${ICONS.user} ${esc(i.informante.nombre)}</span>
+      </div>
+    </div>`;
+}
+
+function setFiltro(k, v) {
+  filtros[k] = v;
+  renderConfidenciales();
+}
+
+function delIncidencia(id) {
+  if (!confirm('¿Eliminar esta incidencia de forma permanente?')) return;
+  removeInc(id);
+  renderConfidenciales();
+}
+
+function openDetalle(id) {
+  const i = incidencias.find((x) => x.id === id);
+  if (!i) return;
+  const cat = CATS[i.categoria];
+  $('det-modal').innerHTML = `
+    <button class="modal-close" onclick="closeDetalle()" aria-label="Cerrar">✕</button>
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px">
+      <span class="cat-letter" style="background:${cat.color};width:38px;height:38px;font-size:1.1rem">${i.categoria}</span>
+      <div>
+        <div style="font-weight:800;font-size:1.15rem">${cat.nombre}</div>
+        <div style="font-size:0.82rem;color:var(--muted)">${cat.urgente ? 'Reporte inmediato (2 h) · Notifica a Jefatura SQC, Jefe de Servicio y Dirección Médica' : 'Reporte diferido (24 h) · Co-responsables: Jefe de Servicio y Jefatura SQC'}${cat.expediente ? ' · Con expediente de evento adverso' : ''}</div>
+      </div>
+    </div>
+
+    <div class="det-section">
+      <h4>Desglose de la incidencia</h4>
+      <div class="det-desc">${esc(i.desglose)}</div>
+    </div>
+
+    <div class="det-section">
+      <h4>Datos de la incidencia</h4>
+      <div class="det-row"><b>Fecha de la incidencia</b> ${fmtFecha(i.fechaIncidencia)}${i.horaIncidencia ? ' · ' + i.horaIncidencia + ' h' : ''}</div>
+      <div class="det-row"><b>Fecha del reporte</b> ${fmtFecha(i.fechaReporte)}</div>
+      <div class="det-row"><b>Personal implicado</b> ${esc(i.personal)}</div>
+      <div class="det-row"><b>Servicio implicado</b> ${esc(i.servicio)}</div>
+    </div>
+
+    <div class="det-section">
+      <h4>Datos del informante (confidencial)</h4>
+      <div class="det-row"><b>Nombre y apellido</b> ${esc(i.informante.nombre)}</div>
+      <div class="det-row"><b>DNI</b> ${esc(i.informante.dni)}</div>
+      <div class="det-row"><b>Teléfono</b> ${esc(i.informante.telefono)}</div>
+      <div class="det-row"><b>Mail institucional</b> ${esc(i.informante.mail)}</div>
+    </div>
+
+    <div class="det-section">
+      <h4>Estado de la incidencia</h4>
+      <div class="field" style="max-width:260px">
+        <select onchange="setEstado(${i.id}, this.value)">
+          ${ESTADOS.map((e) => `<option ${i.estado === e ? 'selected' : ''}>${e}</option>`).join('')}
+        </select>
+      </div>
+    </div>`;
+  $('det-overlay').classList.add('open');
+}
+function closeDetalle() { $('det-overlay').classList.remove('open'); }
+function setEstado(id, estado) {
+  updateEstado(id, estado);
+}
+
+/* ================= ACCESO JEFE ================= */
+function openJefeModal() {
+  $('jefe-pass').value = '';
+  $('pass-error').style.display = 'none';
+  $('jefe-overlay').classList.add('open');
+  setTimeout(() => $('jefe-pass').focus(), 50);
+}
+function closeJefeModal() { $('jefe-overlay').classList.remove('open'); }
+function tryJefeLogin() {
+  if ($('jefe-pass').value === JEFE_CLAVE) {
+    jefe = true;
+    sessionStorage.setItem('hru_jefe', '1');
+    closeJefeModal();
+    go('confidenciales');
+  } else {
+    $('pass-error').style.display = 'block';
+    $('jefe-pass').value = '';
+    $('jefe-pass').focus();
+  }
+}
+function jefeLogout() {
+  jefe = false;
+  sessionStorage.removeItem('hru_jefe');
+  if (view === 'confidenciales') view = 'panel';
+  go(view);
+}
+
+/* ================= INIT ================= */
+document.addEventListener('DOMContentLoaded', () => {
+  $('i-activity').innerHTML = ICONS.activity;
+  $('shield-slot').innerHTML = ICONS.shieldCheck;
+  $('ingresar-icon').innerHTML = ICONS.shield.replace('18', '15').replace('18', '15');
+  const toggle = $('pass-toggle');
+  toggle.innerHTML = ICONS.eyeSm;
+  toggle.addEventListener('click', () => {
+    const inp = $('jefe-pass');
+    inp.type = inp.type === 'password' ? 'text' : 'password';
+  });
+  $('jefe-pass').addEventListener('keydown', (e) => { if (e.key === 'Enter') tryJefeLogin(); });
+  document.querySelectorAll('.overlay').forEach((ov) => {
+    ov.addEventListener('click', (e) => { if (e.target === ov) ov.classList.remove('open'); });
+  });
+  initStore(() => go('panel'));
+});
+</script>
+</body>
+</html>
